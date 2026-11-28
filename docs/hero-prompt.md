@@ -1,0 +1,7 @@
+# Tokyo winter hero
+
+Created using the built-in image generation tool. Final project asset: `assets/tokyo-winter.jpg`. Compressed as JPEG for the web. This is atmospheric generated imagery, not a documentary photograph of a specific view.
+
+## Prompt
+
+Use case: photorealistic-natural. Asset type: wide background photograph for a private Tokyo winter itinerary website inspired by an elegant architecture studio portfolio. Primary request: editorial architectural photograph of central Tokyo in early December, tranquil cool winter dusk, Tokyo Tower glowing a restrained warm amber in the RIGHT THIRD of frame, layered modern concrete and glass city buildings in foreground, distant skyline fading into pale blue-grey winter haze, delicate bare deciduous tree branches along the lower edge. Composition: very wide landscape 16:9, viewed from a moderately elevated terrace, tower fully visible from the observation deck up to tip, generous quiet hazy pale sky in upper left and middle for large white website typography. Mood: sophisticated, quiet, cinematic, natural, desaturated, soft film grain, high quality architectural magazine photography. Realistic Tokyo winter without deep snow. Color palette: charcoal, silver, icy grey-blue, subtle amber. No people close up, no Mount Fuji, no cherry blossoms, no text, no logo, no border, no watermark. This is a single photographic image, not a website mockup.

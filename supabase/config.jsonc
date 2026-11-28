@@ -1,0 +1,23 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "tr-japan-2026",
+  "api": {
+    "schemas": ["public", "graphql_public"],
+    "auto_expose_new_tables": false,
+  },
+  "db": {
+    "seed": { "enabled": false },
+  },
+  "auth": {
+    "site_url": "http://localhost:5174",
+    "enable_signup": false,
+    "email": {
+      "template": {
+        "magic_link": {
+          "subject": "Your Tokyo itinerary sign-in code",
+          "content_path": "./supabase/templates/magic-link.html",
+        },
+      },
+    },
+  },
+}
