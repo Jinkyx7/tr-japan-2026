@@ -2,6 +2,10 @@ import { createRepository, formatDate, formatDayLabel, isCurrentItinerary, mapHr
 import { clearEditor, openDayEditor, openNewDayEditor, openStayEditor, showEditorNotice } from './editor.js';
 
 const dayNav = document.querySelector('#day-nav');
+const calendarTitle = document.querySelector('#calendar-title');
+const calendarToggle = document.querySelector('#calendar-toggle');
+const calendarWeek = document.querySelector('#calendar-week');
+const calendarAll = document.querySelector('#calendar-all');
 const content = document.querySelector('#day-content');
 const staysList = document.querySelector('#stays-list');
 const syncStatus = document.querySelector('#itinerary-status');
@@ -10,7 +14,6 @@ const accountStatus = document.querySelector('#account-status');
 const signIn = document.querySelector('#sign-in');
 const signOutButton = document.querySelector('#sign-out');
 const dateRangeLabels = document.querySelectorAll('[data-trip-dates]');
-const itineraryDates = document.querySelector('#itinerary-dates');
 const heroIndex = document.querySelector('.hero-index');
 const addButtons = document.querySelectorAll('[data-edit^="add-"]');
 const authReturn = new URLSearchParams(location.search);
@@ -26,6 +29,13 @@ let accessRequest = 0;
 let authReady = false;
 let signingOut = false;
 let authMessage = '';
+const calendarPreference = 'itinerary:calendar-expanded';
+let calendarExpanded = true;
+try {
+  calendarExpanded = localStorage.getItem(calendarPreference) !== 'false';
+} catch {
+  // The calendar still works when browser storage is unavailable.
+}
 // SVG paths keep arrows as line icons on iOS, independent of emoji fonts.
 function arrowIcon(direction = 'up-right', extraClass = '') {
   return `<svg class="icon arrow-${direction} ${extraClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 18 18 6M6 6h12v12" /></svg>`;
@@ -53,6 +63,53 @@ function fullDayLabel(date, year) {
   return formatDayLabel(date, { year: year ? 'numeric' : undefined });
 }
 
+const weekdayHeader = '<div class="calendar-weekdays" aria-hidden="true">' +
+  ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => `<span>${day}</span>`).join('') + '</div>';
+
+const dayMs = 86_400_000;
+
+function startOfWeek(date) {
+  return date.getTime() - date.getUTCDay() * dayMs;
+}
+
+function renderCalendar(selectedDate) {
+  const { days } = snapshot;
+  const multipleYears = spansYears(days);
+  const selectedWeek = startOfWeek(new Date(selectedDate));
+  const start = calendarExpanded ? new Date(days[0].date) : new Date(selectedWeek);
+  const end = calendarExpanded ? new Date(days.at(-1).date) : new Date(selectedWeek + 6 * dayMs);
+  const differentYears = start.getUTCFullYear() !== end.getUTCFullYear();
+  const differentMonths = differentYears || start.getUTCMonth() !== end.getUTCMonth();
+  const weeks = new Map();
+  let previousMonth = '';
+
+  for (const [index, day] of days.entries()) {
+    const date = new Date(day.date);
+    const week = startOfWeek(date);
+    if (!calendarExpanded && week !== selectedWeek) continue;
+    if (!weeks.has(week)) weeks.set(week, Array(7).fill(null));
+    const label = escapeHtml(fullDayLabel(day.date, multipleYears));
+    const month = day.date.slice(0, 7);
+    const monthMarker = differentMonths && month !== previousMonth
+      ? `<span class="calendar-date-month">${escapeHtml(formatDate(date, { month: 'short' }))}</span>` : '';
+    previousMonth = month;
+    weeks.get(week)[date.getUTCDay()] = `<button type="button" class="day-button" data-day="${escapeHtml(day.id)}" aria-label="${label}: ${escapeHtml(day.label)}, day ${index + 1}" aria-controls="day-content" aria-pressed="${day.id === selectedDay}">${escapeHtml(day.number)}${monthMarker}</button>`;
+  }
+
+  const dateOptions = { day: calendarExpanded ? undefined : 'numeric', month: 'short' };
+  const startLabel = formatDate(start, { ...dateOptions, year: differentYears ? 'numeric' : undefined });
+  const endLabel = formatDate(end, { ...dateOptions, year: 'numeric' });
+  calendarTitle.textContent = calendarExpanded && !differentMonths ? endLabel : startLabel + ' – ' + endLabel;
+  calendarToggle.textContent = calendarExpanded ? 'Show selected week' : 'Show all dates';
+  calendarToggle.setAttribute('aria-expanded', String(calendarExpanded));
+  calendarWeek.hidden = calendarExpanded;
+  calendarAll.hidden = !calendarExpanded;
+  const cells = [...weeks.values()].flat().map(cell => cell ?? '<span aria-hidden="true"></span>').join('');
+  const grid = weekdayHeader + `<div class="calendar-grid">${cells}</div>`;
+  calendarWeek.innerHTML = calendarExpanded ? '' : grid;
+  calendarAll.innerHTML = calendarExpanded ? grid : '';
+}
+
 function showDay(id, focus = false) {
   const { days, stays } = snapshot;
   const index = days.findIndex(day => day.id === id);
@@ -61,13 +118,12 @@ function showDay(id, focus = false) {
   const { date, note, flight, items, ...day } = days[index];
   const stay = Object.hasOwn(stays, day.stay) ? stayDetails(stays[day.stay]) : null;
   const dateLabel = escapeHtml(fullDayLabel(date, spansYears(days)));
-  for (const button of dayNav.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.day === id));
-  }
+  const headingDate = escapeHtml(formatDayLabel(date, { day: 'numeric', month: 'short', year: 'numeric' }));
+  renderCalendar(date);
   content.innerHTML = `<article class="day-panel" aria-labelledby="day-title">
     <div class="day-header">
       <div>
-        <h3 id="day-title" tabindex="-1"><time datetime="${escapeHtml(date)}">${dateLabel}</time></h3>
+        <h3 id="day-title" tabindex="-1"><time datetime="${escapeHtml(date)}">${headingDate}</time></h3>
         <p class="day-summary-title">${escapeHtml(day.label)}</p>
       </div>
       <div class="day-header-actions">
@@ -88,7 +144,6 @@ function renderDates(days) {
   const empty = !days.length;
   for (const label of dateRangeLabels) label.hidden = empty;
   heroIndex.hidden = empty;
-  itineraryDates.hidden = empty;
   dayNav.hidden = empty;
   if (empty) return;
   const first = days[0].date;
@@ -97,12 +152,8 @@ function renderDates(days) {
   const multipleYears = spansYears(days);
   const left = sameMonth ? first.slice(-2) : formatDate(first, { day: '2-digit', month: 'short', year: multipleYears ? 'numeric' : undefined });
   const right = formatDate(last, { day: '2-digit', month: 'long', year: 'numeric' });
-  const firstMonth = formatDate(first, { month: 'long', year: multipleYears ? 'numeric' : undefined });
-  const lastMonth = formatDate(last, { month: 'long', year: 'numeric' });
   for (const label of dateRangeLabels) label.textContent = (left + ' — ' + right).toUpperCase();
-  itineraryDates.textContent = (sameMonth ? lastMonth : firstMonth + ' – ' + lastMonth) + ' · Local times';
   heroIndex.textContent = '01 / ' + String(days.length).padStart(2, '0');
-  dayNav.classList.toggle('multiple-months', !sameMonth);
 }
 
 function renderAccount() {
@@ -114,24 +165,30 @@ function renderAccount() {
   signOutButton.hidden = !shared || !session;
 }
 
+function renderStays(stays) {
+  const openedStay = staysList.querySelector('.stay-card[open]')?.dataset.stay;
+  const stayDate = stay => stay.checkIn || stay.checkOut || '9999-12-31';
+  const sortedStays = Object.entries(stays).sort(([, a], [, b]) =>
+    stayDate(a).localeCompare(stayDate(b)) || Number(a.number) - Number(b.number));
+
+  staysList.innerHTML = sortedStays.map(([id, record]) => {
+    const stay = stayDetails(record);
+    const { dates, summary } = stayLabels(stay);
+    const stayMeta = [dates, summary, stay.uncertain ? 'To confirm' : ''].filter(Boolean).join(' · ');
+    return `<details class="stay-card" name="trip-hotels" data-stay="${escapeHtml(id)}"${id === openedStay ? ' open' : ''}>
+      <summary class="stay-overview"><span class="stay-name">${escapeHtml(stay.name)}</span><span class="stay-meta">${escapeHtml(stayMeta)}</span><span class="stay-chevron" aria-hidden="true"></span></summary>
+      <div class="stay-details"><p class="stay-note">${escapeHtml(stay.note)}</p><div class="stay-actions">${mapLink(stay)}${canEdit ? editButton('stay', id, 'Edit hotel') : ''}</div></div>
+    </details>`;
+  }).join('') || '<p class="itinerary-empty">No hotels added.</p>';
+}
+
 function render() {
   renderAccount();
   for (const button of addButtons) button.hidden = !snapshot || !canEdit;
   if (!snapshot) return;
   const { days, stays } = snapshot;
-  const multipleYears = days.length > 0 && spansYears(days);
   renderDates(days);
-  dayNav.innerHTML = days.map((day, index) => {
-    const date = escapeHtml(fullDayLabel(day.date, multipleYears));
-    const month = formatDate(day.date, { month: 'short' }).toUpperCase();
-    const monthLabel = multipleYears ? `${month} ’${day.date.slice(2, 4)}` : month;
-    return `<button type="button" class="day-button" data-day="${escapeHtml(day.id)}" aria-label="${date}: ${escapeHtml(day.label)}, day ${index + 1}" aria-controls="day-content" aria-pressed="false"><span class="day-button-number">${escapeHtml(day.number)}<span>${escapeHtml(monthLabel)}</span></span><span class="day-button-copy"><span class="weekday-full">${escapeHtml(day.weekday)}</span><span class="weekday-short" aria-hidden="true">${escapeHtml(day.weekday.slice(0, 3))}</span><strong>${escapeHtml(day.label)}</strong></span></button>`;
-  }).join('');
-  staysList.innerHTML = Object.entries(stays).sort(([, a], [, b]) => Number(a.number) - Number(b.number)).map(([id, record]) => {
-    const stay = stayDetails(record);
-    const { dates, summary } = stayLabels(stay);
-    return `<article class="stay-card"><div class="stay-card-top"><span class="eyebrow">${escapeHtml(dates)}</span><span class="stay-number">${escapeHtml(stay.number)}</span></div><div><p class="stay-area">${escapeHtml(summary)}</p><h3>${escapeHtml(stay.name)}</h3><p class="stay-note">${escapeHtml(stay.note)}</p></div><div class="stay-actions">${mapLink(stay)}${canEdit ? editButton('stay', id, 'Edit hotel') : ''}</div></article>`;
-  }).join('') || '<p class="itinerary-empty">No hotels added.</p>';
+  renderStays(stays);
   if (!days.length) {
     selectedDay = '';
     content.innerHTML = '<p class="itinerary-empty">No days planned.</p>';
@@ -282,12 +339,29 @@ function selectDay(id) {
   scrollToLinkedDay = false;
   history.replaceState(null, '', `#${id}`);
   showDay(id, true);
-  document.querySelector('#day-title').scrollIntoView({ block: 'nearest' });
+  content.scrollIntoView({ block: 'start' });
 }
 
 dayNav.addEventListener('click', event => {
   const button = event.target.closest('button[data-day]');
   if (button) selectDay(button.dataset.day);
+});
+staysList.addEventListener('click', event => {
+  const summary = event.target.closest('.stay-overview');
+  if (!summary || summary.parentElement.open) return;
+  const openedStay = staysList.querySelector('.stay-card[open]');
+  if (openedStay) openedStay.open = false;
+});
+calendarToggle.addEventListener('click', () => {
+  const day = snapshot?.days.find(entry => entry.id === selectedDay);
+  if (!day) return;
+  calendarExpanded = !calendarExpanded;
+  try {
+    localStorage.setItem(calendarPreference, String(calendarExpanded));
+  } catch {
+    // The choice still applies while the page is open.
+  }
+  renderCalendar(day.date);
 });
 content.addEventListener('click', event => {
   if (event.target.closest('[data-choose-day]')) {

@@ -76,6 +76,21 @@ const legacyHotelSearches = {
   edition: 'The Tokyo EDITION Tokyo',
 };
 
+export const demoStays = {
+  'demo-asakusa': {
+    name: 'Asakusa stay (sample)', checkIn: '2026-12-08', checkOut: '2026-12-11', area: 'Asakusa',
+    note: 'Sample hotel for testing the stay overview.', query: 'Asakusa Tokyo',
+  },
+  'demo-ueno': {
+    name: 'Ueno stay (sample)', checkIn: '2026-12-11', checkOut: '2026-12-14', area: 'Ueno',
+    note: 'Sample hotel for testing the stay overview.', query: 'Ueno Tokyo',
+  },
+  'demo-shinjuku': {
+    name: 'Shinjuku stay (sample)', checkIn: '2027-01-02', checkOut: '2027-01-05', area: 'Shinjuku',
+    note: 'Sample hotel for testing a stay in January.', query: 'Shinjuku Tokyo',
+  },
+};
+
 export const initialItinerary = {
   revision: 0,
   updatedAt: null,

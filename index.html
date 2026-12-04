@@ -39,13 +39,17 @@
       <section class="itinerary-section page-width" id="itinerary" aria-labelledby="itinerary-title">
         <div class="section-heading">
           <h2 id="itinerary-title">Itinerary</h2>
-          <div class="itinerary-meta">
-            <p id="itinerary-dates"></p>
-            <button type="button" class="edit-trigger" data-edit="add-day" data-id="" hidden>Add day</button>
-          </div>
+          <button type="button" class="edit-trigger" data-edit="add-day" data-id="" hidden>Add day</button>
         </div>
         <p class="sync-status" id="itinerary-status" role="status" hidden></p>
-        <nav class="day-nav" aria-label="Choose itinerary day" id="day-nav" tabindex="-1" hidden></nav>
+        <nav class="day-nav" aria-label="Choose itinerary day" id="day-nav" tabindex="-1" hidden>
+          <div class="calendar-controls">
+            <p id="calendar-title" class="calendar-title"></p>
+            <button type="button" class="calendar-toggle" id="calendar-toggle" aria-expanded="true" aria-controls="calendar-all">Show selected week</button>
+          </div>
+          <div id="calendar-week" hidden></div>
+          <div id="calendar-all"></div>
+        </nav>
         <div id="day-content"><p class="itinerary-empty" role="status">Loading the itinerary…</p></div>
       </section>
       <section class="stays-section page-width" id="stays" aria-labelledby="stays-title">

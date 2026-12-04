@@ -8,6 +8,8 @@ Run `npm ci` and `npm run dev`, then open http://localhost:5174/#dec-05. Node.js
 
 To preview the installable version with offline support, run `ITINERARY_PREVIEW=1 npm run build` followed by `npm run preview`. The demo editor only runs on localhost.
 
+Open http://localhost:5174/?demo=35-days#itinerary to try the date grid with 35 days and the hotel overview with five stays. Changes in this demo are saved separately from the regular local preview.
+
 ## Content
 
 Use **Add day** to create a new itinerary date, or **Edit day** to change its title, notes, hotel, and activities. New days appear in date order. Use the up and down arrows to move individual activities, or choose **Sort by time** to order the whole day. To move an activity to another date, open it and choose its destination in the **Day** field. Use **Add hotel** in the Hotels section to make a new property available in the day editor's Hotel field. **Edit hotel** updates every day assigned to that property. Changes are shared when Supabase is configured. The local preview starts from `data.js` and stores edits in the browser.
@@ -16,7 +18,9 @@ The EDITION property, checkout date, and Roppongi afterparty venue start as unco
 
 Hotel check-in and check-out use calendar dates, and the editor calculates nights when both are selected. Google Maps searches by hotel name by default. Use **Map search** to search for a different place or address, or paste a direct **Google Maps link**. **Delete hotel** clears its assignments from days. **Delete day** removes its activities. Both actions ask for confirmation.
 
-Dates appear above the day's plan in a grid that wraps as days are added. The phone layout uses readable activity text and map/navigation controls at least 44 CSS pixels tall. iPhone safe-area insets are respected, and page zoom stays enabled. All arrows are SVG line icons to avoid iOS emoji substitution. Below 600 CSS pixels, the daily hotel card stacks its details and map button with consistent left alignment.
+The hotel overview lists stays by date. Open a hotel to see its notes, Google Maps link, and editing controls.
+
+The calendar above the day's plan starts on Sunday and displays all trip weeks by default. **Show selected week** collapses the grid to the week of the selected day. The browser remembers the last calendar setting. The phone layout uses readable activity text and map/navigation controls at least 44 CSS pixels tall. iPhone safe-area insets are respected, and page zoom stays enabled. Below 600 CSS pixels, the daily hotel card stacks its details and map button with consistent left alignment.
 
 ## Phone app and offline use
 
